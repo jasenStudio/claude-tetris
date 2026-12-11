@@ -42,6 +42,24 @@ body {
   padding-top: 4px;
 }
 
+/* ---- Título estilo Tetris ---- */
+.game-title {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.game-title span:nth-child(1) { color: #f7768e; }
+.game-title span:nth-child(2) { color: #ff9e64; }
+.game-title span:nth-child(3) { color: #e0af68; }
+.game-title span:nth-child(4) { color: #9ece6a; }
+.game-title span:nth-child(5) { color: #7dcfff; }
+.game-title span:nth-child(6) { color: #bb9af7; }
+
 .panel-section {
   display: flex;
   flex-direction: column;
