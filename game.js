@@ -14,9 +14,13 @@ const COLORS = [
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
   '#b0bec5', // N - gray (tuerca)
+  '#ff5252', // B - red (bomba, power-up)
 ];
 
 const NUT = 8;
+const BOMB = 9;
+const BOMB_EVERY = 5;  // una bomba cada N líneas
+const BOMB_SCORE = 10; // puntos por bloque destruido (× nivel)
 
 const PIECES = [
   null,
@@ -28,6 +32,7 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // N (tuerca)
+  [[9]],                                       // B (bomba, solo por power-up)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -61,14 +66,14 @@ function loadTheme() {
   applyTheme(saved === 'light' ? 'light' : 'dark');
 }
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, bombsGiven;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
+function randomPiece(forcedType) {
+  const type = forcedType || Math.floor(Math.random() * NUT) + 1; // la bomba no sale al azar
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -156,15 +161,41 @@ function softDrop() {
   }
 }
 
+// Destruye el área 3×3 centrada en (cx, cy)
+function explode(cx, cy) {
+  let destroyed = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const x = cx + dx, y = cy + dy;
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) continue;
+      if (board[y][x]) {
+        board[y][x] = 0;
+        destroyed++;
+      }
+    }
+  }
+  score += destroyed * BOMB_SCORE * level;
+  updateHUD();
+}
+
 function lockPiece() {
-  merge();
-  clearLines();
+  if (current.type === BOMB) {
+    explode(current.x, current.y);
+  } else {
+    merge();
+    clearLines();
+  }
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (Math.floor(lines / BOMB_EVERY) > bombsGiven) {
+    bombsGiven++;
+    next = randomPiece(BOMB);
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -197,6 +228,23 @@ function drawNutHole(context, x, y, size, alpha) {
   context.fillStyle = 'rgba(0,0,0,0.25)';
   context.fill();
   context.strokeStyle = '#546e7a';
+  context.lineWidth = 2;
+  context.stroke();
+  context.globalAlpha = 1;
+}
+
+// Marca de bomba: círculo oscuro con mecha y chispa
+function drawBombMark(context, x, y, size, alpha) {
+  const cx = x * size + size / 2, cy = y * size + size / 2;
+  context.globalAlpha = alpha ?? 1;
+  context.beginPath();
+  context.arc(cx, cy + 1, size * 0.28, 0, Math.PI * 2);
+  context.fillStyle = '#263238';
+  context.fill();
+  context.beginPath();
+  context.moveTo(cx, cy - size * 0.25);
+  context.lineTo(cx + size * 0.18, cy - size * 0.4);
+  context.strokeStyle = '#ffd54f';
   context.lineWidth = 2;
   context.stroke();
   context.globalAlpha = 1;
@@ -235,12 +283,21 @@ function draw() {
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
   if (current.type === NUT) drawNutHole(ctx, current.x + 1, gy + 1, BLOCK, 0.2);
+  if (current.type === BOMB) {
+    // área de explosión 3×3 (recortada al tablero)
+    const x0 = Math.max(0, current.x - 1), x1 = Math.min(COLS - 1, current.x + 1);
+    const y0 = Math.max(0, gy - 1), y1 = Math.min(ROWS - 1, gy + 1);
+    ctx.fillStyle = 'rgba(255,82,82,0.2)';
+    ctx.fillRect(x0 * BLOCK, y0 * BLOCK, (x1 - x0 + 1) * BLOCK, (y1 - y0 + 1) * BLOCK);
+    drawBombMark(ctx, current.x, gy, BLOCK, 0.4);
+  }
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
   if (current.type === NUT) drawNutHole(ctx, current.x + 1, current.y + 1, BLOCK);
+  if (current.type === BOMB) drawBombMark(ctx, current.x, current.y, BLOCK);
 }
 
 function drawNext() {
@@ -253,6 +310,7 @@ function drawNext() {
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
   if (next.type === NUT) drawNutHole(nextCtx, offX + 1, offY + 1, NB);
+  if (next.type === BOMB) drawBombMark(nextCtx, offX, offY, NB);
 }
 
 function endGame() {
@@ -299,6 +357,7 @@ function init() {
   score = 0;
   lines = 0;
   level = 1;
+  bombsGiven = 0;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
