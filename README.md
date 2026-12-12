@@ -181,6 +181,17 @@ Algunos parámetros fáciles de tunear en `game.js`:
 
 ---
 
+## Automatización de issues
+
+El workflow `.github/workflows/claude-issue-triage.yml` se ejecuta al crear o editar (título/cuerpo) un issue. Claude:
+
+- Asigna labels: tipo (`bug`, `enhancement`, ...), `priority:*` y `area:*`.
+- Publica (o actualiza) un único comentario de diagnóstico con causa probable, archivos afectados, plan de solución y cómo verificar.
+
+Requiere el secret `CLAUDE_CODE_OAUTH_TOKEN` en el repositorio.
+
+---
+
 ## Licencia
 
 Proyecto de uso libre con fines educativos y de práctica.
