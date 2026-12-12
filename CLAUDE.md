@@ -22,7 +22,7 @@ Verify behaviour changes by playing in the browser.
 
 All logic lives in `game.js`: a classic script (not a module) with global mutable state, which runs `init()` on load and grabs DOM elements by ID from `index.html`.
 
-- `board` is a `ROWS × COLS` matrix; `0` is empty, `1–7` is the piece type. That number is also the value inside the `PIECES` shape matrices and the index into `COLORS`, so the three must stay aligned.
+- `board` is a `ROWS × COLS` matrix; `0` is empty, `1–8` is the piece type. That number is also the value inside the `PIECES` shape matrices and the index into `COLORS`, so the three must stay aligned.
 - `collide(shape, x, y)` is the single legality check, used by movement, rotation (with wall kicks), gravity, ghost piece and game-over detection.
 - Every landing goes through `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece already collides.
 - `loop()` (`requestAnimationFrame`) handles gravity and rendering. Pause and game over stop it with `cancelAnimationFrame`; `init()` is also the restart path, so any new state must be reset there.
