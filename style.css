@@ -202,6 +202,63 @@ kbd {
   filter: brightness(1.15);
 }
 
+/* ---- Menú de pausa ---- */
+.pause-box { gap: 10px; min-width: 200px; }
+
+#pause-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--value);
+}
+
+.menu-btn {
+  width: 100%;
+  background: none;
+  color: var(--value);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+
+.menu-btn:hover,
+.menu-btn:focus-visible {
+  background: var(--value);
+  color: var(--bg);
+  outline: none;
+}
+
+.menu-btn.small { width: 36px; padding: 4px 0; }
+
+.pause-controls {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.pause-controls.hidden { display: none; }
+
+.level-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-row { display: flex; align-items: center; gap: 12px; }
+.level-row .value { min-width: 24px; text-align: center; }
+.hint { font-size: 10px; color: var(--muted); }
+
 /* ---- Toggle de tema ---- */
 .theme-toggle {
   position: fixed;

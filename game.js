@@ -50,6 +50,39 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
+// ---- Menú de pausa ----
+const MAX_START_LEVEL = 10;
+const RESUME_GUARD_MS = 150; // ignora teclas de juego justo tras reanudar
+const pauseMenu = document.getElementById('pause-menu');
+const pauseResumeBtn = document.getElementById('pause-resume');
+const pauseRestartBtn = document.getElementById('pause-restart');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControlsList = document.getElementById('pause-controls');
+const levelDownBtn = document.getElementById('start-level-down');
+const levelUpBtn = document.getElementById('start-level-up');
+const startLevelEl = document.getElementById('start-level');
+let startLevel = 1;     // selector del menú (próxima partida)
+let gameStartLevel = 1; // nivel inicial de la partida en curso
+let inputBlockedUntil = 0;
+let menuOpenedAt = 0;
+
+function loadStartLevel() {
+  let saved = null;
+  try { saved = parseInt(localStorage.getItem('startLevel'), 10); } catch (e) {}
+  startLevel = saved >= 1 && saved <= MAX_START_LEVEL ? saved : 1;
+  startLevelEl.textContent = startLevel;
+}
+
+function setStartLevel(n) {
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, n));
+  startLevelEl.textContent = startLevel;
+  try { localStorage.setItem('startLevel', String(startLevel)); } catch (e) {}
+}
+
+function levelInterval(lv) {
+  return Math.max(100, 1000 - (lv - 1) * 90);
+}
+
 let gridColor = '#22222e';
 
 function applyTheme(theme) {
@@ -132,8 +165,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = Math.max(gameStartLevel, Math.floor(lines / 10) + 1);
+    dropInterval = levelInterval(level);
     updateHUD();
   }
 }
@@ -323,16 +356,29 @@ function endGame() {
 
 function togglePause() {
   if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
-  }
+  if (paused) { resumeGame(); return; }
+  paused = true;
+  cancelAnimationFrame(animId);
+  pauseControlsList.classList.add('hidden');
+  pauseControlsBtn.setAttribute('aria-expanded', 'false');
+  startLevelEl.textContent = startLevel;
+  pauseMenu.classList.remove('hidden');
+  themeToggle.inert = true; // el foco no escapa del menú con Tab
+  menuOpenedAt = performance.now();
+  pauseResumeBtn.focus();
+}
+
+function resumeGame() {
+  if (!paused || gameOver) return;
+  paused = false;
+  pauseMenu.classList.add('hidden');
+  themeToggle.inert = false;
+  if (document.activeElement) document.activeElement.blur();
+  inputBlockedUntil = performance.now() + RESUME_GUARD_MS;
+  dropAccum = 0;
+  lastTime = performance.now();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
 }
 
 function loop(ts) {
@@ -356,11 +402,16 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel;
+  level = gameStartLevel;
   bombsGiven = 0;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = levelInterval(level);
+  pauseMenu.classList.add('hidden');
+  themeToggle.inert = false;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  inputBlockedUntil = performance.now() + RESUME_GUARD_MS;
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -372,8 +423,16 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    e.preventDefault();
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused) { pauseMenuKey(e); return; } // menú abierto: ningún input llega al juego
+  if (gameOver || performance.now() < inputBlockedUntil) {
+    if (e.code === 'Space') e.preventDefault();
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -398,10 +457,48 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+// ---- Menú de pausa: navegación y botones ----
+function pauseMenuKey(e) {
+  if (e.repeat) { if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; }
+  if (performance.now() - menuOpenedAt < RESUME_GUARD_MS && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
+  const items = [pauseResumeBtn, pauseRestartBtn, pauseControlsBtn, levelDownBtn, levelUpBtn]
+    .filter(el => el.offsetParent !== null);
+  const i = items.indexOf(document.activeElement);
+  const inLevel = document.activeElement === levelDownBtn || document.activeElement === levelUpBtn;
+  switch (e.code) {
+    case 'ArrowDown':
+      e.preventDefault();
+      items[(i + 1) % items.length].focus();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      items[(i - 1 + items.length) % items.length].focus();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      if (inLevel) { setStartLevel(startLevel - 1); levelDownBtn.focus(); }
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      if (inLevel) { setStartLevel(startLevel + 1); levelUpBtn.focus(); }
+      break;
+  }
+}
+
+pauseResumeBtn.addEventListener('click', resumeGame);
+pauseRestartBtn.addEventListener('click', init);
+pauseControlsBtn.addEventListener('click', () => {
+  const open = pauseControlsList.classList.toggle('hidden') === false;
+  pauseControlsBtn.setAttribute('aria-expanded', String(open));
+});
+levelDownBtn.addEventListener('click', () => setStartLevel(startLevel - 1));
+levelUpBtn.addEventListener('click', () => setStartLevel(startLevel + 1));
+
 themeToggle.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   themeToggle.blur(); // evita que Space/flechas activen el switch
 });
 
 loadTheme();
+loadStartLevel();
 init();

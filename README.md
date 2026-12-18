@@ -42,7 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (`P`/`Esc`) con reanudar, reiniciar, controles y nivel inicial, y **Game Over** con opción de reinicio.
 - **Tema oscuro / claro**: switch en la esquina superior derecha (oscuro por defecto); la preferencia se guarda en `localStorage`.
 
 ---
@@ -86,7 +86,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Pausar / reanudar (abre el menú de pausa) |
+
+El **menú de pausa** ofrece _Reanudar_, _Reiniciar_, _Ver controles_ y _Nivel inicial_ (1–10, se guarda en `localStorage` y se aplica al reiniciar). Navega con `↑`/`↓`, `←`/`→` en el selector de nivel y `Espacio`/`Enter` para activar. El nivel sube con `max(nivel inicial, líneas/10 + 1)` y la velocidad usa `max(100, 1000 - (nivel-1)*90)` ms. Mientras está abierto, los inputs del juego quedan bloqueados.
 
 ---
 
@@ -179,6 +181,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `BOMB_EVERY`   | Líneas necesarias para cada bomba        | `5`                   |
 | `BOMB_SCORE`   | Puntos por bloque destruido (× nivel)    | `10`                  |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `MAX_START_LEVEL` | Nivel inicial máximo del menú de pausa | `10`                  |
+| `RESUME_GUARD_MS` | ms sin input de juego tras reanudar/reiniciar | `150`           |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
