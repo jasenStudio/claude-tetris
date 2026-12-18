@@ -4,7 +4,7 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
+const RETRO_COLORS = [
   null,
   '#4dd0e1', // I - cyan
   '#ffd54f', // O - yellow
@@ -13,7 +13,97 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
+  '#a1887f', // 8 - nut
+  '#ff7043', // 9 - bomb
 ];
+
+// ---- Skins ---------------------------------------------------------------
+// Cada skin: { colors (indexado por tipo de pieza, 1-9), boardBg (informativo; el
+// fondo real va en style.css con [data-skin]), grid (null = var CSS del tema),
+// drawBlock(ctx, px, py, size, color); el alpha lo aplica el wrapper con save/restore }
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+const SKINS = {
+  retro: {
+    colors: RETRO_COLORS,
+    boardBg: null,
+    grid: null,
+    drawBlock(c, px, py, size, color) {
+      c.fillStyle = color;
+      c.fillRect(px + 1, py + 1, size - 2, size - 2);
+      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillRect(px + 1, py + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    colors: [null, '#00f0ff', '#ffee00', '#d500f9', '#39ff14', '#ff1744', '#448aff', '#ff9100', '#c6a15b', '#ff3d00'],
+    boardBg: '#000000',
+    grid: '#1a1a2a',
+    drawBlock(c, px, py, size, color) {
+      c.shadowColor = color;
+      c.shadowBlur = 12;
+      c.fillStyle = color;
+      c.globalAlpha *= 0.85;
+      c.fillRect(px + 3, py + 3, size - 6, size - 6);
+      c.shadowBlur = 0;
+      c.shadowColor = 'transparent';
+      c.strokeStyle = '#ffffff';
+      c.globalAlpha *= 0.6;
+      c.lineWidth = 1;
+      c.strokeRect(px + 3.5, py + 3.5, size - 7, size - 7);
+    },
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#fff1b8', '#d9b8f0', '#b8e8c0', '#f7b8b8', '#b8d4f7', '#fbd3a6', '#cdb8a8', '#f7a58f'],
+    boardBg: null,
+    grid: null,
+    drawBlock(c, px, py, size, color) {
+      const r = Math.max(3, size * 0.28);
+      roundRectPath(c, px + 1.5, py + 1.5, size - 3, size - 3, r);
+      c.fillStyle = color;
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.6)';
+      c.lineWidth = 1.5;
+      c.stroke();
+    },
+  },
+  pixel: {
+    colors: [null, '#29b6d6', '#f2c200', '#9c27b0', '#43a047', '#e53935', '#5c8ee6', '#fb8c00', '#8d6e63', '#d84315'],
+    boardBg: null,
+    grid: null,
+    drawBlock(c, px, py, size, color) {
+      const x = px + 1, y = py + 1, s = size - 2;
+      c.fillStyle = color;
+      c.fillRect(x, y, s, s);
+      // textura: patrón de damero de "píxeles" 4x4 sobre el bloque
+      const p = Math.max(2, Math.round(s / 6));
+      for (let i = 0; i * p < s; i++)
+        for (let j = 0; j * p < s; j++) {
+          if ((i + j) % 2) continue;
+          c.fillStyle = 'rgba(255,255,255,0.14)';
+          c.fillRect(x + i * p, y + j * p, Math.min(p, s - i * p), Math.min(p, s - j * p));
+        }
+      // bisel
+      c.fillStyle = 'rgba(255,255,255,0.45)';
+      c.fillRect(x, y, s, p);
+      c.fillRect(x, y, p, s);
+      c.fillStyle = 'rgba(0,0,0,0.4)';
+      c.fillRect(x, y + s - p, s, p);
+      c.fillRect(x + s - p, y, p, s);
+    },
+  },
+};
+
+let currentSkin = 'retro';
+let COLORS = SKINS.retro.colors; // paleta activa (cambia con la skin)
 
 const PIECES = [
   null,
@@ -42,11 +132,14 @@ const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
 let gridColor = '#22222e';
+let themeGrid = gridColor; // --grid del tema (la skin puede sobrescribirlo)
+const skinSelect = document.getElementById('skin-select');
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   themeToggle.setAttribute('aria-checked', String(theme === 'light'));
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  themeGrid = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || themeGrid;
+  gridColor = SKINS[currentSkin].grid || themeGrid;
   try { localStorage.setItem('theme', theme); } catch (e) {}
   if (board && current) draw(); // redibuja también en pausa / game over
 }
@@ -55,6 +148,23 @@ function loadTheme() {
   let saved = null;
   try { saved = localStorage.getItem('theme'); } catch (e) {}
   applyTheme(saved === 'light' ? 'light' : 'dark');
+}
+
+function applySkin(name) {
+  if (!SKINS[name]) name = 'retro';
+  currentSkin = name;
+  COLORS = SKINS[name].colors;
+  document.documentElement.dataset.skin = name; // CSS: fondo de los canvas
+  gridColor = SKINS[name].grid || themeGrid;
+  skinSelect.value = name;
+  try { localStorage.setItem('skin', name); } catch (e) {}
+  if (board && current) { draw(); drawNext(); } // redibuja también en pausa / game over
+}
+
+function loadSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem('skin'); } catch (e) {}
+  applySkin(saved);
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
@@ -175,14 +285,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  SKINS[currentSkin].drawBlock(context, x * size, y * size, size, COLORS[colorIndex]);
+  context.restore();
 }
 
 function drawGrid() {
@@ -293,6 +399,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target === skinSelect) { skinSelect.blur(); e.preventDefault(); } // el selector no debe capturar teclas de juego
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -324,5 +431,11 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space/flechas activen el switch
 });
 
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // evita que flechas/Space cambien la opción
+});
+
 loadTheme();
+loadSkin();
 init();
