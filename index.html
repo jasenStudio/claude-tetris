@@ -45,10 +45,36 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
+    </div>
+
+    <!-- Menú de pausa -->
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-box pause-box">
+        <p id="pause-title">PAUSA</p>
+        <button id="pause-resume" class="menu-btn">Reanudar</button>
+        <button id="pause-restart" class="menu-btn">Reiniciar</button>
+        <button id="pause-controls-btn" class="menu-btn" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <ul id="pause-controls" class="pause-controls hidden">
+          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+          <li><kbd>↓</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+        </ul>
+        <div class="level-picker">
+          <span class="label">Nivel inicial</span>
+          <div class="level-row">
+            <button id="start-level-down" class="menu-btn small" aria-label="Bajar nivel inicial">−</button>
+            <span id="start-level" class="value">1</span>
+            <button id="start-level-up" class="menu-btn small" aria-label="Subir nivel inicial">+</button>
+          </div>
+          <span class="hint">Se aplica al reiniciar</span>
+        </div>
+      </div>
     </div>
 
     <div id="overlay" class="overlay hidden">

@@ -34,14 +34,15 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 Es una versión jugable del Tetris clásico con todas las mecánicas que esperarías:
 
 - Tablero de **10 × 20** celdas.
-- Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
+- Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados, más la **tuerca** (reto): pieza 3×3 en anillo con un hueco central imposible de rellenar desde arriba.
+- **Power-up bomba**: cada 5 líneas eliminadas la siguiente pieza es una bomba 1×1 que, al aterrizar, destruye el área 3×3 a su alrededor (sin gravedad posterior) y da 10 puntos × nivel por bloque destruido. El ghost muestra el área de explosión.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (`P`/`Esc`) con reanudar, reiniciar, controles y nivel inicial, y **Game Over** con opción de reinicio.
 - **Tema oscuro / claro**: switch en la esquina superior derecha (oscuro por defecto); la preferencia se guarda en `localStorage`.
 
 ---
@@ -85,7 +86,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Pausar / reanudar (abre el menú de pausa) |
+
+El **menú de pausa** ofrece _Reanudar_, _Reiniciar_, _Ver controles_ y _Nivel inicial_ (1–10, se guarda en `localStorage` y se aplica al reiniciar). Navega con `↑`/`↓`, `←`/`→` en el selector de nivel y `Espacio`/`Enter` para activar. El nivel sube con `max(nivel inicial, líneas/10 + 1)` y la velocidad usa `max(100, 1000 - (nivel-1)*90)` ms. Mientras está abierto, los inputs del juego quedan bloqueados.
 
 ---
 
@@ -109,7 +112,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–9; 9 = bomba, nunca se fija en el tablero) que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -174,8 +177,12 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 9 colores             |
+| `BOMB_EVERY`   | Líneas necesarias para cada bomba        | `5`                   |
+| `BOMB_SCORE`   | Puntos por bloque destruido (× nivel)    | `10`                  |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `MAX_START_LEVEL` | Nivel inicial máximo del menú de pausa | `10`                  |
+| `RESUME_GUARD_MS` | ms sin input de juego tras reanudar/reiniciar | `150`           |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
