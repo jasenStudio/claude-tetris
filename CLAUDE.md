@@ -20,7 +20,7 @@ Verify behaviour changes by playing in the browser.
 
 ## Architecture
 
-All logic lives in `game.js`: a classic script (not a module) with global mutable state, which runs `init()` on load and grabs DOM elements by ID from `index.html`.
+All logic lives in `game.js`: a classic script (not a module) with global mutable state, which shows the start screen on load (`init()` runs from its button) and grabs DOM elements by ID from `index.html`.
 
 - `board` is a `ROWS × COLS` matrix; `0` is empty, `1–9` is the piece type. That number is also the value inside the `PIECES` shape matrices and the index into `COLORS`, so the three must stay aligned.
 - Type 9 is the bomb power-up (`BOMB`): `spawn()` queues it as `next` every `BOMB_EVERY` lines (`bombsGiven` counter, reset in `init()`), `randomPiece()` never picks it randomly, and `lockPiece()` calls `explode()` instead of `merge()`, so it is never stored in `board`.
