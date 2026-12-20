@@ -45,6 +45,11 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pantalla de inicio** y **menú de pausa** (reanudar, reiniciar, ver controles y elegir nivel inicial 1–10 para la próxima partida) y **Game Over** con opción de reinicio.
 - **Records locales** (`localStorage`): top 5 con nombre del jugador, mejor combo (piezas seguidas que limpian líneas; la bomba no lo corta ni suma) y máximo de líneas en una partida. Se ven en la pantalla de inicio y en Game Over, con botón para borrarlos. Si la puntuación entra en el top se resalta y se pide el nombre (al reiniciar sin guardar queda el escrito, o «Anónimo»).
 - **Tema oscuro / claro**: switch en la esquina superior derecha (oscuro por defecto); la preferencia se guarda en `localStorage`.
+- **Skins**: selector `SKIN` en el panel lateral, cambio al instante y guardado en `localStorage`:
+  - _Retro_: bloques cuadrados de color plano (por defecto).
+  - _Neon_: fondo negro y bloques con glow (`shadowBlur`); desactiva el switch de tema.
+  - _Pastel_: colores suaves y bordes redondeados.
+  - _Pixel art_: textura pixelada sobre cada bloque.
 
 ---
 
@@ -180,7 +185,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 9 colores             |
+| `COLORS`       | Paleta de colores del skin Retro         | 9 colores             |
+| `SKINS`        | Paleta y dibujo de bloque de cada skin   | 4 skins               |
 | `BOMB_EVERY`   | Líneas necesarias para cada bomba        | `5`                   |
 | `BOMB_SCORE`   | Puntos por bloque destruido (× nivel)    | `10`                  |
 | `MAX_START_LEVEL` | Máximo nivel inicial seleccionable   | `10`                  |

@@ -31,6 +31,46 @@
   --shadow: rgba(0, 0, 0, 0.15);
 }
 
+/* ---- Skins (retro = estilos base). Van después de los temas para ganarles ---- */
+[data-skin="neon"] {
+  --bg: #000;
+  --text: #e0e0e0;
+  --board-bg: #000;
+  --border: #00f0ff;
+  --grid: #101820;
+  --label: #d400ff;
+  --value: #00f0ff;
+  --muted: #9aa;
+  --kbd-bg: #0a0a12;
+  --kbd-border: #d400ff;
+  --kbd-text: #e0e0e0;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --shadow: rgba(0, 240, 255, 0.35);
+}
+
+[data-skin="neon"] .value,
+[data-skin="neon"] .game-title { text-shadow: 0 0 8px currentColor; }
+[data-skin="neon"] .theme-toggle:disabled { opacity: 0.35; cursor: default; }
+
+[data-skin="pastel"] { --bg: #2b2738; --board-bg: #35304a; --border: #5a5278; --grid: #403a58; --label: #a99fc9; --value: #c9b6ff; --kbd-bg: #40395a; --kbd-border: #655c88; --kbd-text: #e8e2fa; --muted: #bcb4d6; }
+[data-skin="pastel"][data-theme="light"] { --bg: #fdf0f5; --text: #4a3f55; --board-bg: #fffafc; --border: #efc9da; --grid: #f6e3ec; --label: #9a7590; --value: #9b72cf; --kbd-bg: #f9e4ee; --kbd-border: #e8bfd3; --kbd-text: #5d4a66; --muted: #7a6680; }
+[data-skin="pastel"] #board,
+[data-skin="pastel"] #next-canvas,
+[data-skin="pastel"] .overlay { border-radius: 16px; }
+[data-skin="pastel"] .btn,
+[data-skin="pastel"] #skin-select,
+[data-skin="pastel"] #start-level { border-radius: 999px; }
+
+[data-skin="pixel"] body,
+[data-skin="pixel"] #overlay-title { font-family: 'Courier New', Courier, monospace; }
+[data-skin="pixel"] #board,
+[data-skin="pixel"] #next-canvas { border-width: 4px; border-radius: 0; }
+[data-skin="pixel"] .overlay,
+[data-skin="pixel"] kbd,
+[data-skin="pixel"] .btn,
+[data-skin="pixel"] #skin-select,
+[data-skin="pixel"] #start-level { border-radius: 0; }
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -60,6 +100,7 @@ body {
 
 #board {
   display: block;
+  box-sizing: content-box;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
@@ -116,9 +157,22 @@ body {
 
 #next-canvas {
   display: block;
+  box-sizing: content-box;
+  align-self: flex-start;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
+}
+
+#skin-select {
+  background: var(--kbd-bg);
+  color: var(--kbd-text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
 }
 
 /* ---- Controles ---- */
