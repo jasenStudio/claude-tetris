@@ -42,7 +42,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Menú de pausa** (reanudar, reiniciar, ver controles y elegir nivel inicial 1–10 para la próxima partida) y **Game Over** con opción de reinicio.
+- **Pantalla de inicio** y **menú de pausa** (reanudar, reiniciar, ver controles y elegir nivel inicial 1–10 para la próxima partida) y **Game Over** con opción de reinicio.
+- **Records locales** (`localStorage`): top 5 con nombre del jugador, mejor combo (piezas seguidas que limpian líneas; la bomba no lo corta ni suma) y máximo de líneas en una partida. Se ven en la pantalla de inicio y en Game Over, con botón para borrarlos. Si la puntuación entra en el top se resalta y se pide el nombre (al reiniciar sin guardar queda el escrito, o «Anónimo»).
 - **Tema oscuro / claro**: switch en la esquina superior derecha (oscuro por defecto); la preferencia se guarda en `localStorage`.
 
 ---
@@ -102,7 +103,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para **GAME OVER** y otro para el menú de **PAUSA**.
+- Un overlay para la pantalla de inicio y **GAME OVER** (con la tabla de records) y otro para el menú de **PAUSA**.
 
 ### 2. `style.css`
 
@@ -125,6 +126,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()                   → records + botón Jugar
+  ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -183,6 +186,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `MAX_START_LEVEL` | Máximo nivel inicial seleccionable   | `10`                  |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `speedFor()`   | Velocidad de caída en ms según el nivel  | `1000` en nivel 1     |
+| `MAX_RECORDS`  | Puestos en la tabla (ajustar `TOP 5` en `index.html`) | `5`      |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
