@@ -27,6 +27,7 @@ All logic lives in `game.js`: a classic script (not a module) with global mutabl
 - `collide(shape, x, y)` is the single legality check, used by movement, rotation (with wall kicks), gravity, ghost piece and game-over detection.
 - Every landing goes through `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece already collides.
 - `loop()` (`requestAnimationFrame`) handles gravity and rendering. Pause and game over stop it with `cancelAnimationFrame`; `init()` is also the restart path, so any new state must be reset there.
+- Skins: `SKINS` maps name → `{ colors, draw }` (`colors` uses the same indices as `COLORS`); page styling per skin lives in `style.css` under `[data-skin]`, and the name must also be an `<option>` in `#skin-select`.
 - HUD updates are explicit: call `updateHUD()` after changing `score`, `lines` or `level`.
 
 ## Gotchas

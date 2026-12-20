@@ -37,6 +37,24 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// Cada skin: paleta (mismos índices que PIECES) y función que dibuja un bloque en (px, py).
+// El aspecto del resto de la página va en style.css bajo [data-skin="..."].
+const SKINS = {
+  retro:  { colors: COLORS, draw: drawRetroBlock },
+  neon: {
+    colors: [null, '#00f0ff', '#faff00', '#d400ff', '#39ff14', '#ff073a', '#2979ff', '#ff9100', '#e0f7fa', '#ff1744'],
+    draw: drawNeonBlock,
+  },
+  pastel: {
+    colors: [null, '#a8e6ef', '#fff1a8', '#d9b8f3', '#bfe8bf', '#f7b7b7', '#b9d3fb', '#ffd3a8', '#cfd8dc', '#ff9aa2'],
+    draw: drawPastelBlock,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffcc27', '#9b59b6', '#00b543', '#e6394a', '#4a6fe3', '#f77f00', '#8d99a6', '#ff004d'],
+    draw: drawPixelBlock,
+  },
+};
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -49,15 +67,41 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 
 let gridColor = '#22222e';
+let skin = SKINS.retro;
+
+// Vuelve a leer las variables CSS y redibuja (también en pausa / game over)
+function refreshCanvas() {
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  if (board && current) {
+    draw();
+    drawNext();
+  }
+}
+
+function applySkin(name) {
+  const key = Object.hasOwn(SKINS, name) ? name : 'retro';
+  skin = SKINS[key];
+  document.documentElement.dataset.skin = key;
+  skinSelect.value = key;
+  themeToggle.disabled = key === 'neon'; // neon siempre usa fondo negro
+  try { localStorage.setItem('skin', key); } catch (e) {}
+  refreshCanvas();
+}
+
+function loadSkin() {
+  let saved = null;
+  try { saved = localStorage.getItem('skin'); } catch (e) {}
+  applySkin(saved);
+}
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   themeToggle.setAttribute('aria-checked', String(theme === 'light'));
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   try { localStorage.setItem('theme', theme); } catch (e) {}
-  if (board && current) draw(); // redibuja también en pausa / game over
+  refreshCanvas();
 }
 
 function loadTheme() {
@@ -210,14 +254,73 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
+  skin.draw(context, x * size, y * size, size, skin.colors[colorIndex]);
+  context.restore();
+}
+
+function drawRetroBlock(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+// Tubo de neón: relleno tenue y borde brillante con glow
+function drawNeonBlock(context, px, py, size, color) {
+  const alpha = context.globalAlpha < 1 ? 0.45 : 1; // el ghost a 0.2 casi no se ve sobre negro
+  context.fillStyle = color;
+  context.globalAlpha = alpha * 0.25;
+  context.fillRect(px + 3, py + 3, size - 6, size - 6);
+  context.globalAlpha = alpha;
+  context.shadowColor = color;
+  context.shadowBlur = 12;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+}
+
+// Rectángulo redondeado con arcTo (sin depender de roundRect)
+function roundedPath(context, x, y, w, h, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + w, y, x + w, y + h, radius);
+  context.arcTo(x + w, y + h, x, y + h, radius);
+  context.arcTo(x, y + h, x, y, radius);
+  context.arcTo(x, y, x + w, y, radius);
+  context.closePath();
+}
+
+function drawPastelBlock(context, px, py, size, color) {
+  context.fillStyle = color;
+  roundedPath(context, px + 1.5, py + 1.5, size - 3, size - 3, size * 0.28);
+  context.fill();
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  roundedPath(context, px + 5, py + 4, size - 10, size * 0.2, size * 0.1);
+  context.fill();
+}
+
+// Textura sobre una rejilla de 10×10 "píxeles"
+function drawPixelBlock(context, px, py, size, color) {
+  const u = size / 10;
+  const rect = (x, y, w, h) => context.fillRect(px + x * u, py + y * u, w * u, h * u);
+  context.fillStyle = color;
+  rect(0, 0, 10, 10);
+  context.fillStyle = 'rgba(255,255,255,0.4)'; // bisel claro
+  rect(0, 0, 10, 1);
+  rect(0, 1, 1, 9);
+  context.fillStyle = 'rgba(0,0,0,0.4)'; // bisel oscuro
+  rect(1, 9, 9, 1);
+  rect(9, 1, 1, 8);
+  context.fillStyle = 'rgba(0,0,0,0.18)'; // tramado
+  for (let y = 2; y < 8; y++)
+    for (let x = 2; x < 8; x++)
+      if ((x + y) % 2 === 0 && (x > 3 || y > 3)) rect(x, y, 1, 1);
+  context.fillStyle = 'rgba(255,255,255,0.6)'; // brillo
+  rect(2, 2, 2, 1);
+  rect(2, 3, 1, 1);
 }
 
 // Círculo decorativo en el hueco de la tuerca (la celda sigue vacía en la lógica)
@@ -372,6 +475,11 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  // el selector con foco no debe capturar las teclas del juego
+  if (e.target === skinSelect && e.code !== 'Tab') {
+    e.preventDefault();
+    skinSelect.blur();
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -403,5 +511,11 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Space/flechas activen el switch
 });
 
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  skinSelect.blur(); // evita que las flechas cambien el skin
+});
+
+loadSkin();
 loadTheme();
 init();
